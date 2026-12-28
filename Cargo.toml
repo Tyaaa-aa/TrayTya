@@ -1,0 +1,29 @@
+[package]
+name = "traytya"
+version = "0.1.0"
+edition = "2024"
+description = "Start, stop and watch every local server from one place"
+license = "MIT"
+repository = "https://github.com/Tyaaa-aa/TrayTya"
+rust-version = "1.89"
+publish = false
+
+[lints.rust]
+unsafe_code = "deny"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+glob = "0.3"
+regex = "1"
+rustix = { version = "1", features = ["event", "fs", "process", "stdio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+ureq = { version = "3", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true

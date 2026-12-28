@@ -1,0 +1,34 @@
+# Maintainer: Tya <Tyaaa-aa@users.noreply.github.com>
+pkgname=traytya
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Start, stop and watch the servers on your computer"
+arch=(x86_64 aarch64)
+url="https://github.com/Tyaaa-aa/TrayTya"
+license=(MIT)
+depends=(systemd qt6-base qt6-svg layer-shell-qt hicolor-icon-theme gcc-libs)
+makedepends=(git cargo cmake)
+optdepends=("docker: containers in the list")
+# TRAYTYA_GIT builds another copy of the repository, such as git+file:///home/you/TrayTya
+source=("$pkgname::${TRAYTYA_GIT:-git+$url.git#tag=v$pkgver}")
+sha256sums=(SKIP)
+options=(!lto !debug)
+
+build() {
+  cd "$pkgname"
+  cargo build --release --locked
+  cmake -S window -B window/build -DCMAKE_BUILD_TYPE=Release
+  cmake --build window/build -j"${JOBS:-$(nproc)}"
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 target/release/traytya window/build/traytya-window -t "$pkgdir/usr/bin"
+  install -Dm644 packaging/traytya.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 assets/traytya.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"
+  local n
+  for n in 16 22 24 32 48 64 128 256 512; do
+    install -Dm644 "assets/traytya-$n.png" "$pkgdir/usr/share/icons/hicolor/${n}x$n/apps/traytya.png"
+  done
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

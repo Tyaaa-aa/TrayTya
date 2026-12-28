@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TrayTya
+Comment=Start, stop and watch the servers on this computer
+Exec=traytya-window
+Icon=traytya
+Categories=Development;
+StartupWMClass=traytya
+SingleMainWindow=true
