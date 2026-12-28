@@ -105,8 +105,11 @@ void ServerTable::build()
     QTreeWidgetItem *group = nullptr;
     int last = -1;
     int quiet = 0;
-    for (const Item &i : m_servers->items())
+    bool helpers = false;
+    for (const Item &i : m_servers->items()) {
         quiet += i.group == Item::Quiet;
+        helpers = helpers || (i.group == Item::Quiet && i.container);
+    }
     auto heading = [&](const QString &text) {
         group = new QTreeWidgetItem(this);
         group->setText(NameCol, text);
@@ -153,7 +156,7 @@ void ServerTable::build()
                 group->setText(NameCol, {});
             } else {
                 m_quiet = heading(QString());
-                m_quiet->setData(0, Qt::UserRole + 1, QString("System programs and Claude (%1)").arg(quiet));
+                m_quiet->setData(0, Qt::UserRole + 1, QString(helpers ? "System programs, Claude and containers without a port (%1)" : "System programs and Claude (%1)").arg(quiet));
                 m_quiet->setText(NameCol, (m_open ? "▾  " : "▸  ") + m_quiet->data(0, Qt::UserRole + 1).toString());
                 m_quiet->setForeground(NameCol, bits::faint(palette()));
                 m_quiet->setFirstColumnSpanned(true);

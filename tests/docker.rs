@@ -78,6 +78,43 @@ fn a_container_is_adopted_restarted_and_read_only_through_docker() {
     ok(run(&["remove", "box"]));
 }
 
+/// A one-time helper answers nothing, so it must not look like a server somebody runs.
+#[test]
+fn a_container_that_nothing_can_reach_is_listed_apart_and_still_adoptable() {
+    let b = Sandbox::new();
+    let mut run = with_docker(&b);
+    let one = |name: &str, host: Value, open: Value| json!({"Name": format!("/{name}"), "State": {"Running": true}, "Config": {"Image": "img"}, "HostConfig": host, "NetworkSettings": {"Ports": open}});
+    let all = json!([
+        one("helper", json!({"NetworkMode": "bridge"}), json!({"80/tcp": null})),
+        one("web", json!({"NetworkMode": "bridge"}), json!({"80/tcp": [{"HostIp": "", "HostPort": "8099"}]})),
+        // It uses the computer's own ports, and Docker does not know which.
+        one("shares", json!({"NetworkMode": "host"}), json!({})),
+        one("game", json!({"PortBindings": {"19132/udp": [{"HostIp": "", "HostPort": "19132"}]}}), json!({})),
+    ]);
+    fs::write(b.path().join("all.json"), all.to_string()).unwrap();
+    b.script(
+        "bin/docker",
+        &format!("#!/bin/sh\ncase $1 in ps) echo 1;; inspect) cat {}/all.json;; esac\n", b.path().display()),
+    );
+    let o: Value = serde_json::from_str(&ok(run.arg("overview").output().unwrap())).unwrap();
+    let kinds: Vec<_> = o["found"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["label"] == "Container")
+        .map(|f| (f["name"].as_str().unwrap(), f["what"].as_str().unwrap(), f["can_adopt"] == true))
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            ("game", "container", true),
+            ("shares", "container", true),
+            ("web", "container", true),
+            ("helper", "quiet_container", true)
+        ]
+    );
+}
+
 #[test]
 fn without_docker_containers_are_simply_not_there() {
     let b = Sandbox::new();

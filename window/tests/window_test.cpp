@@ -15,6 +15,7 @@ class WindowTest : public QObject
     QTemporaryDir dir;
     QMenu menu;
     bool enterIsSafe = true;
+    QStringList offered;
 
     void put(const QString &name, const QByteArray &text)
     {
@@ -71,6 +72,11 @@ class WindowTest : public QObject
                 auto *cancel = qobject_cast<QPushButton *>(m->button(QMessageBox::Cancel));
                 enterIsSafe = enterIsSafe && cancel->isDefault() && cancel->hasFocus();
             }
+            if (auto *list = d->findChild<QTreeWidget *>()) {
+                offered.clear();
+                for (int n = 0; n < list->topLevelItemCount(); ++n)
+                    offered << list->topLevelItem(n)->text(0);
+            }
             if (auto *m = qobject_cast<QMessageBox *>(d); m && said)
                 *said = m->text() + "|" + m->informativeText();
             for (auto *b : d->findChildren<QPushButton *>())
@@ -93,6 +99,7 @@ private slots:
         all["servers"] = QJsonArray{server("shop", "Shop Website", "running", 4331, true), server("blog", "Blog", "stopped", 5173, false),
             server("api", "Orders API", "running", 8000, true, "", true), server("game", "Arcade", "crashed", 8791, false, "Stopped by itself (code 1)")};
         QJsonArray live{found("container:db", "shop-db-1", "container", "Container", 3307, true, true), found("port:6463", "Discord", "application", "Application", 6463, true, false),
+            found("container:helper", "helper", "quiet_container", "Container", 0, true, true),
             found("port:631", "cupsd", "system", "System", 631, true, false)};
         all["found"] = live;
         put("overview", QJsonDocument(all).toJson(QJsonDocument::Compact));
@@ -123,7 +130,7 @@ private slots:
         MainWindow w(&s, &menu);
         w.raiseIt();
         auto *t = w.findChild<ServerTable *>();
-        QTRY_COMPARE(s.items().size(), 9); // The project on a port already in use is left out.
+        QTRY_COMPARE(s.items().size(), 10); // The project on a port already in use is left out.
         QCOMPARE(t->current(), "shop");
         QCOMPARE(s.running(), 2);
         QTRY_VERIFY(w.findChild<QPlainTextEdit *>()->toPlainText().contains("POST /api/order"));
@@ -131,6 +138,7 @@ private slots:
         QVERIFY(button(&w, "Start Blog"));
         QVERIFY(button(&w, "Add Poster Page"));
         QVERIFY(!button(&w, "Take over Discord"));
+        QCOMPARE(s.find("container:helper")->group, Item::Quiet);
         shot(&w, "below");
         t->choose("port:6463");
         QTRY_VERIFY(w.findChild<QPlainTextEdit *>()->toPlainText().contains("no log to show"));
@@ -221,6 +229,11 @@ private slots:
         s.chooseTakeOver();
         QTest::qWait(600);
         QCOMPARE(asked().filter("adopt").size(), 1);
+        QVERIFY(offered.join('|').contains("shop-db-1"));
+        QVERIFY(!offered.join('|').contains("helper")); // Only when it is picked by itself.
+        answer("Take over");
+        s.chooseTakeOver("container:helper");
+        QTRY_VERIFY(asked().contains("adopt container:helper"));
     }
 
     void editKeepsWhatItHas()

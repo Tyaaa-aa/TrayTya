@@ -30,6 +30,8 @@ pub enum What {
     Container,
     Service,
     Application,
+    /// Nothing can reach it: a one-time helper, or a part of something else.
+    QuietContainer,
     Claude,
     System,
 }
@@ -37,7 +39,7 @@ impl What {
     pub fn text(self) -> &'static str {
         match self {
             Self::DevServer => "Dev server",
-            Self::Container => "Container",
+            Self::Container | Self::QuietContainer => "Container",
             Self::Service => "Background program",
             Self::Application => "Application",
             Self::Claude => "Claude",
@@ -208,7 +210,8 @@ pub struct Overview {
 const USUAL_FOLDERS: [&str; 14] = ["Projects", "projects", "Developer", "dev", "Dev", "code", "Code", "src", "repos", "git", "workspace", "Work", "work", "Sites"];
 
 fn container_row(c: &Container) -> Found {
-    let mut f = Found::new(format!("container:{}", c.name), What::Container, c.name.clone());
+    let what = if c.reachable { What::Container } else { What::QuietContainer };
+    let mut f = Found::new(format!("container:{}", c.name), what, c.name.clone());
     f.detail = c.image.clone();
     f.command = c.name.clone();
     f.port = c.port;
@@ -452,7 +455,7 @@ impl App {
             added_by: by.into(),
             ..Default::default()
         };
-        if f.what == What::Container {
+        if matches!(f.what, What::Container | What::QuietContainer) {
             return self.reg.register(Server { kind: Kind::Container, ..new });
         }
         if !f.running {

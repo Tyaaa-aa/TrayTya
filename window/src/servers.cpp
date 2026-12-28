@@ -97,7 +97,7 @@ static Item read(const QJsonObject &o, bool mine)
         i.takeOver = o["take_over"].toString();
     } else {
         const QString kind = o["what"].toString();
-        i.group = kind == "system" || kind == "claude" ? Item::Quiet : Item::Found;
+        i.group = kind == "system" || kind == "claude" || kind == "quiet_container" ? Item::Quiet : Item::Found;
         i.state = o["running"].toBool() ? Item::Running : Item::Stopped;
         i.canAdopt = o["can_adopt"].toBool();
         i.whyNot = o["why_not"].toString();
@@ -375,7 +375,7 @@ void Servers::chooseTakeOver(const QString &only)
         const Item *mine = only.isEmpty() ? nullptr : find(only);
         const QString key = mine && mine->group == Item::Mine ? mine->takeOver : only;
         for (const Item &i : std::as_const(m_items))
-            if (i.group != Item::Mine && i.canAdopt && i.state == Item::Running && (only.isEmpty() || i.key == key))
+            if (i.canAdopt && i.state == Item::Running && (only.isEmpty() ? i.group == Item::Found : i.group != Item::Mine && i.key == key))
                 list << i;
         if (list.isEmpty() && !key.isEmpty() && mine && mine->group == Item::Mine) {
             Item i = *mine;

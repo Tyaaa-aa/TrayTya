@@ -101,7 +101,7 @@ Before a restart you see one of these verdicts, with the reasons:
 
 The checks look from the outside. They can't see unsaved work inside a server.
 
-A scan also lists applications, containers, background programs and system services, so you know what holds a port. Not all of those can be taken over, and the scan says why. Containers stay in Docker; TrayTya starts, stops and reads them there.
+A scan also lists applications, containers, background programs and system services, so you know what holds a port. Not all of those can be taken over, and the scan says why. Containers stay in Docker; TrayTya starts, stops and reads them there. A container without a port is usually a helper, so it is in the folded group at the bottom.
 
 ## Safety
 

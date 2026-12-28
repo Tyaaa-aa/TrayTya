@@ -18,6 +18,8 @@ pub struct Container {
     pub ports: Vec<u16>,
     pub host: String,
     pub inside: Option<u16>,
+    /// Something outside it may get an answer from it.
+    pub reachable: bool,
     pub login: bool,
     pub folder: Option<PathBuf>,
 }
@@ -52,6 +54,12 @@ pub fn parse(inspect: &str) -> Vec<Container> {
             let mut numbers: Vec<u16> = ports.iter().map(|p| p.0).collect();
             numbers.dedup();
             let first = ports.into_iter().next();
+            // On the computer's own network Docker does not know its ports, so it may well have one.
+            let udp = |p: &Value| {
+                p.as_object()
+                    .is_some_and(|p| p.iter().any(|(k, b)| k.ends_with("/udp") && b.as_array().is_some_and(|b| !b.is_empty())))
+            };
+            let reachable = !numbers.is_empty() || c["HostConfig"]["NetworkMode"] == "host" || udp(&c["HostConfig"]["PortBindings"]) || udp(&c["NetworkSettings"]["Ports"]);
             Some(Container {
                 name: c["Name"].as_str()?.trim_start_matches('/').into(),
                 image: c["Config"]["Image"].as_str().unwrap_or_default().into(),
@@ -63,6 +71,7 @@ pub fn parse(inspect: &str) -> Vec<Container> {
                 ports: numbers,
                 host: first.as_ref().map(|p| p.1.clone()).unwrap_or_default(),
                 inside: first.and_then(|p| p.2),
+                reachable,
                 login: matches!(c["HostConfig"]["RestartPolicy"]["Name"].as_str(), Some("always" | "unless-stopped")),
                 folder: c["Config"]["Labels"]["com.docker.compose.project.working_dir"].as_str().map(Into::into),
             })
