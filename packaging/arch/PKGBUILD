@@ -1,6 +1,6 @@
 # Maintainer: Tya <Tyaaa-aa@users.noreply.github.com>
 pkgname=traytya
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="Start, stop and watch the servers on your computer"
 arch=(x86_64 aarch64)

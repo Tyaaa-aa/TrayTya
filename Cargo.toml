@@ -1,6 +1,6 @@
 [package]
 name = "traytya"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Start, stop and watch every local server from one place"
 license = "MIT"
